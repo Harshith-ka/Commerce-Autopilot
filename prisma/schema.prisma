@@ -1,0 +1,141 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  password  String
+  stores    Store[]
+  createdAt DateTime @default(now())
+}
+
+model Store {
+  id                  String               @id @default(cuid())
+  name                String
+  tagline             String?
+  category            String?
+  userId              String
+  user                User                 @relation(fields: [userId], references: [id])
+  products            Product[]
+  orders              Order[]
+  customers           Customer[]
+  tickets             Ticket[]
+  websiteConfig       WebsiteConfig?
+  codebaseConnections CodebaseConnection[]
+  createdAt           DateTime             @default(now())
+}
+
+model WebsiteConfig {
+  id           String    @id @default(cuid())
+  storeId      String    @unique
+  store        Store     @relation(fields: [storeId], references: [id])
+  template     String    @default("minimal")
+  config       String    @default("{}") // JSON blob: brand, sections, content
+  publishedUrl String?
+  publishedAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+model CodebaseConnection {
+  id          String   @id @default(cuid())
+  storeId     String
+  store       Store    @relation(fields: [storeId], references: [id])
+  repoUrl     String
+  repoOwner   String
+  repoName    String
+  repoBranch  String   @default("main")
+  accessToken String?
+  fileTree    String   @default("[]") // JSON blob of {path, sha, size, type}[]
+  fileCount   Int      @default(0)
+  connectedAt DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Product {
+  id           String      @id @default(cuid())
+  storeId      String
+  store        Store       @relation(fields: [storeId], references: [id])
+  name         String
+  description  String?
+  price        Float
+  comparePrice Float?
+  stock        Int         @default(0)
+  category     String?
+  sku          String?
+  imageUrl     String?
+  orderItems   OrderItem[]
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+}
+
+model Customer {
+  id        String   @id @default(cuid())
+  storeId   String
+  store     Store    @relation(fields: [storeId], references: [id])
+  name      String
+  email     String
+  phone     String?
+  city      String?
+  orders    Order[]
+  tickets   Ticket[]
+  createdAt DateTime @default(now())
+}
+
+model Order {
+  id         String      @id @default(cuid())
+  storeId    String
+  store      Store       @relation(fields: [storeId], references: [id])
+  customerId String
+  customer   Customer    @relation(fields: [customerId], references: [id])
+  status     String      @default("PENDING")
+  total      Float
+  items      OrderItem[]
+  courier    String?
+  trackingId String?
+  notes      String?
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+}
+
+model OrderItem {
+  id          String  @id @default(cuid())
+  orderId     String
+  order       Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId   String
+  product     Product @relation(fields: [productId], references: [id])
+  productName String
+  quantity    Int
+  price       Float
+}
+
+model Ticket {
+  id         String          @id @default(cuid())
+  storeId    String
+  store      Store           @relation(fields: [storeId], references: [id])
+  customerId String?
+  customer   Customer?       @relation(fields: [customerId], references: [id])
+  subject    String
+  status     String          @default("OPEN")
+  channel    String          @default("chat")
+  priority   String          @default("normal")
+  messages   TicketMessage[]
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+}
+
+model TicketMessage {
+  id        String   @id @default(cuid())
+  ticketId  String
+  ticket    Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  role      String
+  content   String
+  createdAt DateTime @default(now())
+}
